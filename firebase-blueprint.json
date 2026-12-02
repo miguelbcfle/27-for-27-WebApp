@@ -1,0 +1,184 @@
+{
+  "entities": {
+    "RankingSession": {
+      "title": "RankingSession",
+      "description": "Cloud-synced Beatles Top 27 head-to-head Elo ranking session for 27 for 27.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Display title of the ranking session."
+        },
+        "includePastMasters": {
+          "type": "boolean",
+          "description": "Whether 1962-1970 non-album singles (Past Masters) are included."
+        },
+        "includeAnthology": {
+          "type": "boolean",
+          "description": "Whether Anthology Vol. 1-3 and reunion tracks are included."
+        },
+        "includeLove": {
+          "type": "boolean",
+          "description": "Whether the 2006 Love remix album tracks are included."
+        },
+        "includeLiveAtBbc": {
+          "type": "boolean",
+          "description": "Whether Live at the BBC Vol. 1-2 tracks are included."
+        },
+        "allowDuplicates": {
+          "type": "boolean",
+          "description": "When true, alternate versions, demos, live takes, and remixes compete alongside primary album recordings."
+        },
+        "targetRounds": {
+          "type": "integer",
+          "description": "Configured deep session round target (100, 120, or 150)."
+        },
+        "completedRounds": {
+          "type": "integer",
+          "description": "Number of head-to-head duels completed so far."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["IN_PROGRESS", "COMPLETED"],
+          "description": "Session lifecycle state. COMPLETED sessions are locked."
+        },
+        "ratings": {
+          "type": "object",
+          "description": "Map of songId to current Elo double rating."
+        },
+        "wins": {
+          "type": "object",
+          "description": "Map of songId to win count."
+        },
+        "losses": {
+          "type": "object",
+          "description": "Map of songId to loss count."
+        },
+        "ties": {
+          "type": "object",
+          "description": "Map of songId to tie count."
+        },
+        "pairHistory": {
+          "type": "array",
+          "description": "Bounded history of recent matchup keys to prevent duplicate consecutive pairings."
+        },
+        "currentPairLeftId": {
+          "type": "string",
+          "description": "Song ID on the left side of the current active duel."
+        },
+        "currentPairRightId": {
+          "type": "string",
+          "description": "Song ID on the right side of the current active duel."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "includePastMasters",
+        "includeAnthology",
+        "includeLove",
+        "includeLiveAtBbc",
+        "allowDuplicates",
+        "targetRounds",
+        "completedRounds",
+        "status",
+        "ratings",
+        "wins",
+        "losses",
+        "ties",
+        "pairHistory",
+        "currentPairLeftId",
+        "currentPairRightId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedPlaylist27": {
+      "title": "SavedPlaylist27",
+      "description": "A saved Top 27 Beatles playlist for 2027, optionally linked to a created YouTube Music playlist.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "sessionId": {
+          "type": "string",
+          "description": "Source RankingSession document ID."
+        },
+        "title": {
+          "type": "string",
+          "description": "User-facing playlist title."
+        },
+        "catalogSummary": {
+          "type": "string",
+          "description": "Summary of catalog filters used for this Top 27."
+        },
+        "totalRounds": {
+          "type": "integer",
+          "description": "Total matches played to produce this Top 27."
+        },
+        "tracks": {
+          "type": "array",
+          "description": "Ordered list of up to 27 ranked track maps."
+        },
+        "youtubePlaylistId": {
+          "type": "string",
+          "description": "Optional YouTube Data API v3 playlist ID once exported."
+        },
+        "youtubeMusicUrl": {
+          "type": "string",
+          "description": "Optional direct YouTube Music playlist URL once exported."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "sessionId",
+        "title",
+        "catalogSummary",
+        "totalRounds",
+        "tracks",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": {
+        "$ref": "#/entities/RankingSession"
+      },
+      "description": "Per-user cloud-synced Beatles ranking sessions."
+    },
+    "/users/{userId}/playlists/{playlistId}": {
+      "schema": {
+        "$ref": "#/entities/SavedPlaylist27"
+      },
+      "description": "Per-user finalized Top 27 for 2027 playlists and YouTube Music links."
+    }
+  }
+}

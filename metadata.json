@@ -1,0 +1,6 @@
+{
+  "name": "27 for 27",
+  "description": "Your 2027 Beatles Studio Ranker — discover your Top 27 Beatles songs through head-to-head vinyl duels with fading audio previews, studio trivia, social sharing, and YouTube Music playlist creation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

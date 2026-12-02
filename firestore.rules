@@ -1,0 +1,152 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all unspecified paths by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable security primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidSessionStatus(status) {
+      return status is string && (status == 'IN_PROGRESS' || status == 'COMPLETED');
+    }
+
+    function isValidRankingSession(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.includePastMasters is bool &&
+             data.includeAnthology is bool &&
+             data.includeLove is bool &&
+             data.includeLiveAtBbc is bool &&
+             data.allowDuplicates is bool &&
+             data.targetRounds is int && data.targetRounds >= 20 && data.targetRounds <= 300 &&
+             data.completedRounds is int && data.completedRounds >= 0 && data.completedRounds <= 500 &&
+             isValidSessionStatus(data.status) &&
+             data.ratings is map && data.ratings.size() <= 400 &&
+             data.wins is map && data.wins.size() <= 400 &&
+             data.losses is map && data.losses.size() <= 400 &&
+             data.ties is map && data.ties.size() <= 400 &&
+             data.pairHistory is list && data.pairHistory.size() <= 300 &&
+             (data.pairHistory.size() == 0 || data.pairHistory[0] is string) &&
+             data.currentPairLeftId is string && data.currentPairLeftId.size() <= 128 &&
+             data.currentPairRightId is string && data.currentPairRightId.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSavedPlaylist27(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.sessionId is string && data.sessionId.size() >= 1 && data.sessionId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.catalogSummary is string && data.catalogSummary.size() >= 1 && data.catalogSummary.size() <= 200 &&
+             data.totalRounds is int && data.totalRounds >= 1 && data.totalRounds <= 500 &&
+             data.tracks is list && data.tracks.size() >= 1 && data.tracks.size() <= 27 &&
+             data.tracks[0] is map &&
+             (!('youtubePlaylistId' in data) || (data.youtubePlaylistId is string && data.youtubePlaylistId.size() >= 1 && data.youtubePlaylistId.size() <= 128)) &&
+             (!('youtubeMusicUrl' in data) || (data.youtubeMusicUrl is string && data.youtubeMusicUrl.size() >= 1 && data.youtubeMusicUrl.size() <= 300)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // Per-user ranking sessions
+    match /users/{userId}/sessions/{sessionId} {
+      allow get: if isOwner(userId) && isValidId(sessionId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(sessionId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'includePastMasters', 'includeAnthology',
+                         'includeLove', 'includeLiveAtBbc', 'allowDuplicates',
+                         'targetRounds', 'completedRounds', 'status',
+                         'ratings', 'wins', 'losses', 'ties', 'pairHistory',
+                         'currentPairLeftId', 'currentPairRightId', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'includePastMasters', 'includeAnthology',
+                         'includeLove', 'includeLiveAtBbc', 'allowDuplicates',
+                         'targetRounds', 'completedRounds', 'status',
+                         'ratings', 'wins', 'losses', 'ties', 'pairHistory',
+                         'currentPairLeftId', 'currentPairRightId', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().status == 'IN_PROGRESS' &&
+                       isValidRankingSession(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(sessionId) &&
+                       isValidRankingSession(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       existing().status == 'IN_PROGRESS' &&
+                       (
+                         // Action 1: Record duel progress, undo, or save session checkpoint
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'completedRounds', 'status', 'ratings', 'wins', 'losses', 'ties',
+                           'pairHistory', 'currentPairLeftId', 'currentPairRightId', 'updatedAt'
+                         ]) ||
+                         // Action 2: Rename active session
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'updatedAt'])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(sessionId);
+    }
+
+    // Per-user saved Top 27 playlists
+    match /users/{userId}/playlists/{playlistId} {
+      allow get: if isOwner(userId) && isValidId(playlistId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(playlistId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'sessionId', 'title', 'catalogSummary',
+                         'totalRounds', 'tracks', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'sessionId', 'title', 'catalogSummary',
+                         'totalRounds', 'tracks', 'youtubePlaylistId', 'youtubeMusicUrl',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSavedPlaylist27(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(playlistId) &&
+                       isValidSavedPlaylist27(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().sessionId == existing().sessionId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action 1: Attach YouTube Music export metadata and resolved video IDs
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'youtubePlaylistId', 'youtubeMusicUrl', 'tracks', 'updatedAt'
+                         ]) ||
+                         // Action 2: Rename saved playlist
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'updatedAt'])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(playlistId);
+    }
+  }
+}

@@ -1,0 +1,129 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Playfair Display";
+  src: url("./assets/fonts/playfair_display.ttf") format("truetype");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("./assets/fonts/plus_jakarta_sans.ttf") format("truetype");
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("./assets/fonts/jetbrains_mono.ttf") format("truetype");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --era-bg: #FAF5E8;
+  --era-on-bg: #1D1B18;
+  --era-surface-lowest: #FFFBF2;
+  --era-surface-low: #F2E9D5;
+  --era-surface: #E8DEC6;
+  --era-surface-high: #DFD2B5;
+  --era-muted: #5E574C;
+  --era-primary: #B68322;
+  --era-on-primary: #FFFBF2;
+  --era-primary-container: #F5E1B3;
+  --era-on-primary-container: #3B2700;
+  --era-secondary: #3A463B;
+  --era-on-secondary: #FFFBF2;
+  --era-secondary-container: #D7E2D4;
+  --era-on-secondary-container: #152016;
+  --era-tertiary: #9A3B2E;
+  --era-on-tertiary: #FFFBF2;
+  --era-tertiary-container: #F9DCD7;
+  --era-on-tertiary-container: #410E08;
+  --era-outline: #8C7E65;
+  --era-outline-variant: #D4C7AE;
+  --era-radius-sm: 8px;
+  --era-radius-md: 14px;
+  --era-radius-lg: 20px;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  .font-display {
+    font-family: "Playfair Display", Georgia, serif;
+  }
+
+  .font-mono-counter {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.era-transition {
+  transition:
+    background-color 550ms ease,
+    color 550ms ease,
+    border-color 550ms ease,
+    border-radius 550ms ease;
+}
+
+@keyframes vinyl-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-vinyl-spin {
+  animation: vinyl-spin 11s linear infinite;
+}
+
+.animate-vinyl-spin-fast {
+  animation: vinyl-spin 4.8s linear infinite;
+}
+
+.animate-vinyl-spin-slow {
+  animation: vinyl-spin 18s linear infinite;
+}
+
+@keyframes eq-bar {
+  0%,
+  100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-eq-bar {
+  transform-origin: bottom;
+  animation: eq-bar 0.65s ease-in-out infinite;
+}
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fade-in-up 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
